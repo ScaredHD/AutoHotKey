@@ -16,10 +16,18 @@ CapsLock 被当作修饰键：**按住 CapsLock，再按下面的键**。
 
 ### CapsLock 单独使用时
 
-- 快速点按（400 毫秒内）：切换大小写，和原来一样（注意是松开时才切换）。
-- 按住超过 400 毫秒且没按其他键：松开后什么都不做，大小写不变。
-- 按住并按了组合键：执行动作，松开后不切换大小写。
+- 快速点按（400 毫秒内）：在「微软拼音」和「英语(美国)」两个键盘之间切换，即任务栏上的「中 / ENG」（松开时才切换）。只切换键盘，不改微软拼音内部的中/英模式；那个仍用 Shift 切换。
+- 按住超过 400 毫秒且没按其他键：松开后什么都不做。
+- 按住期间按了任何其他键：视为当修饰键用，松开后不切换中/英。打字太快、CapsLock 还没松开就按了下一个键时也属于这种情况，需要重按一次。
 - 按住 CapsLock 时，T / C / V / O 只触发动作，不会输入字符。
+
+### 切换大写
+
+**Shift + CapsLock**，两个键谁先按、谁先松开都可以：
+  - 先按 Shift 再按 CapsLock（Ctrl / Alt + CapsLock 同样可以）：脚本不接管，走系统原生的大写切换。
+  - 先按 CapsLock 再按 Shift：由脚本切换大写，并吞掉这次 Shift，避免微软拼音把它当成单独点按 Shift 而切换中/英模式。
+
+都是按下即生效。
 
 ## 原理
 
@@ -27,7 +35,13 @@ CapsLock 被当作修饰键：**按住 CapsLock，再按下面的键**。
 
 Claude 的动作多一步：先用 `EnsureRunning` 按进程名检查 `magpie.exe`，没运行就启动它（Magpie 常驻托盘、没有窗口，所以用进程检测而不是窗口检测），然后再打开 Claude。
 
-CapsLock 的处理：脚本接管了 CapsLock 键，点按时用 `SetCapsLockState` 手动切换大小写；组合键只在物理按住 CapsLock 时生效（`#HotIf GetKeyState("CapsLock", "P")`），并通过 `usedCombo` 标记避免动作执行后松开时又误切换大小写。点按/按住的时间阈值是脚本开头的 `TAP_MS`。
+CapsLock 的处理：脚本接管了单独按下的 CapsLock，松开时判断——如果按住期间没按过别的键（`A_PriorKey` 仍是 CapsLock）且时长小于 `TAP_MS`，就发送一次 `Win + 空格`（系统自带的切换键盘快捷键）；否则什么都不做。组合键只在物理按住 CapsLock 时生效（`#HotIf GetKeyState("CapsLock", "P")`）。
+
+Win + 空格是切到「下一个」键盘，只装了「微软拼音」和「英语(美国)」两个时就是来回切；多装键盘后会变成轮流切换。以前的做法是发送一次 Shift，但单独的 Shift 只会切换微软拼音内部的中/英模式，不会换键盘，所以改用 Win + 空格。
+
+CapsLock 热键写成 `CapsLock::` 而不是 `*CapsLock::`，所以按住 Shift / Ctrl / Alt 时脚本不接管，CapsLock 保持系统原生的切大写。为了保留这些入口，不要给它加 `*`，也不要用 `SetCapsLockState "AlwaysOff"`。
+
+反过来先按 CapsLock 再按 Shift 时，CapsLock 已被脚本吞掉，如果放行 Shift，系统只会看到一次单独的 Shift 点按，微软拼音就会切换中/英模式。所以在 `#HotIf GetKeyState("CapsLock", "P")` 里加了 `LShift::` / `RShift::`：吞掉 Shift，用 `SetCapsLockState` 翻转大写，再 `KeyWait` 等 Shift 松开，避免按住 Shift 时的自动重复导致反复切换。
 
 可执行文件路径用了 `%LOCALAPPDATA%` 环境变量（不含用户名），可直接迁移到别的电脑。若某台电脑上应用安装位置不同，改脚本里对应路径即可。
 
@@ -57,8 +71,8 @@ CapsLock 的处理：脚本接管了 CapsLock 键，点按时用 `SetCapsLockSta
 
 编辑 `hotkeys.ahk`：
 
-- 改 CapsLock 组合键：改 `#HotIf GetKeyState("CapsLock", "P")` 下面那几行 `t::`、`c::`、`v::`、`o::` 的字母；加应用就仿照加一行 `x::RunCombo(OpenXxx)`，再写对应的 `OpenXxx()` 函数。
+- 改 CapsLock 组合键：改 `#HotIf GetKeyState("CapsLock", "P")` 下面那几行 `t::`、`c::`、`v::`、`o::` 的字母；加应用就仿照加一行 `x::OpenXxx()`，再写对应的 `OpenXxx()` 函数。
 - 改 Win 组合键：改 `::` 前面的按键部分。修饰键缩写：`#`=Win，`!`=Alt，`^`=Ctrl，`+`=Shift。
-- 改点按/按住的判定时间：改 `TAP_MS`（毫秒）。
+- 改点按的判定时间：改 `TAP_MS`（毫秒）。
 
 改完保存，重新运行一次脚本即可（开头 `#SingleInstance Force` 会自动替换旧实例）。
