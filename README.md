@@ -4,16 +4,30 @@ AutoHotkey v2 脚本，给常用应用绑定「打开或聚焦」的全局快捷
 
 ## 热键
 
+CapsLock 被当作修饰键：**按住 CapsLock，再按下面的键**。
+
 | 快捷键 | 应用 |
 | --- | --- |
+| 按住 CapsLock + T | Windows 终端 |
+| 按住 CapsLock + C | Claude Desktop（先确保 Magpie 在运行） |
+| 按住 CapsLock + V | Antigravity |
+| 按住 CapsLock + O | Obsidian |
 | Win + 反引号键（Esc 下方） | Windows 终端 |
-| Win + Alt + C | Claude Desktop |
-| Win + Alt + V | Antigravity |
-| Win + Alt + O | Obsidian |
+
+### CapsLock 单独使用时
+
+- 快速点按（400 毫秒内）：切换大小写，和原来一样（注意是松开时才切换）。
+- 按住超过 400 毫秒且没按其他键：松开后什么都不做，大小写不变。
+- 按住并按了组合键：执行动作，松开后不切换大小写。
+- 按住 CapsLock 时，T / C / V / O 只触发动作，不会输入字符。
 
 ## 原理
 
-每个热键都调用 `ToggleApp(exe, launch)`：先按进程名 `ahk_exe <exe>` 找窗口，找到就 `WinActivate` 聚焦；没找到就 `Run` 启动。
+每个应用的动作都调用 `ToggleApp(exe, launch)`：先按进程名 `ahk_exe <exe>` 找窗口，找到就 `WinActivate` 聚焦；没找到就 `Run` 启动。
+
+Claude 的动作多一步：先用 `EnsureRunning` 按进程名检查 `magpie.exe`，没运行就启动它（Magpie 常驻托盘、没有窗口，所以用进程检测而不是窗口检测），然后再打开 Claude。
+
+CapsLock 的处理：脚本接管了 CapsLock 键，点按时用 `SetCapsLockState` 手动切换大小写；组合键只在物理按住 CapsLock 时生效（`#HotIf GetKeyState("CapsLock", "P")`），并通过 `usedCombo` 标记避免动作执行后松开时又误切换大小写。点按/按住的时间阈值是脚本开头的 `TAP_MS`。
 
 可执行文件路径用了 `%LOCALAPPDATA%` 环境变量（不含用户名），可直接迁移到别的电脑。若某台电脑上应用安装位置不同，改脚本里对应路径即可。
 
@@ -41,4 +55,10 @@ AutoHotkey v2 脚本，给常用应用绑定「打开或聚焦」的全局快捷
 
 ## 修改热键
 
-编辑 `hotkeys.ahk`，改 `::` 前面的按键部分。修饰键缩写：`#`=Win，`!`=Alt，`^`=Ctrl，`+`=Shift。改完保存，重新运行一次脚本即可（开头 `#SingleInstance Force` 会自动替换旧实例）。
+编辑 `hotkeys.ahk`：
+
+- 改 CapsLock 组合键：改 `#HotIf GetKeyState("CapsLock", "P")` 下面那几行 `t::`、`c::`、`v::`、`o::` 的字母；加应用就仿照加一行 `x::RunCombo(OpenXxx)`，再写对应的 `OpenXxx()` 函数。
+- 改 Win 组合键：改 `::` 前面的按键部分。修饰键缩写：`#`=Win，`!`=Alt，`^`=Ctrl，`+`=Shift。
+- 改点按/按住的判定时间：改 `TAP_MS`（毫秒）。
+
+改完保存，重新运行一次脚本即可（开头 `#SingleInstance Force` 会自动替换旧实例）。
