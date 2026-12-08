@@ -60,10 +60,24 @@ OpenAntigravity() {
 }
 
 OpenObsidian() {
-    ToggleApp("Obsidian.exe", "C:\Program Files\Obsidian\Obsidian.exe")
+    launch := FirstExistingPath([
+        EnvGet("LOCALAPPDATA") . "\Programs\Obsidian\Obsidian.exe",
+        A_ProgramFiles . "\Obsidian\Obsidian.exe",
+    ], "Obsidian.exe")
+    ToggleApp("Obsidian.exe", launch)
 }
 
 ; ===== 通用函数 =====
+
+; 按顺序返回第一个存在的文件路径；都不存在则返回 fallback
+FirstExistingPath(candidates, fallback := "") {
+    for path in candidates {
+        if FileExist(path) {
+            return path
+        }
+    }
+    return fallback
+}
 
 ; 确保进程在运行（用进程检测，适用于仅驻留托盘、无窗口的程序）
 EnsureRunning(exe, launch) {

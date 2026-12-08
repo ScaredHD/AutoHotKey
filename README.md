@@ -48,7 +48,7 @@ CapsLock 热键写成 `CapsLock::` 而不是 `*CapsLock::`，所以按住 Shift 
 
 反过来先按 CapsLock 再按 Shift 时，CapsLock 已被脚本吞掉，如果放行 Shift，系统只会看到一次单独的 Shift 点按，微软拼音就会切换中/英模式。所以在 `#HotIf GetKeyState("CapsLock", "P")` 里加了 `LShift::` / `RShift::`：吞掉 Shift，用 `SetCapsLockState` 翻转大写，再 `KeyWait` 等 Shift 松开，避免按住 Shift 时的自动重复导致反复切换。
 
-可执行文件路径用了 `%LOCALAPPDATA%` 环境变量（不含用户名），可直接迁移到别的电脑。若某台电脑上应用安装位置不同，改脚本里对应路径即可。
+可执行文件路径优先使用 `%LOCALAPPDATA%` 环境变量（不含用户名），部分应用（如 Obsidian）会自动依次探测当前用户（`%LOCALAPPDATA%\Programs\`）与所有用户（`Program Files`）的默认安装路径，可直接迁移到别的电脑。若某台电脑上应用装在非默认位置，在脚本对应位置补充候选路径即可。
 
 ## 在新电脑上使用
 
