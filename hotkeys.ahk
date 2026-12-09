@@ -34,7 +34,7 @@ CapsLock::{
 t::OpenTerminal()
 c::OpenClaude()
 v::OpenAntigravity()
-o::OpenObsidian()
+1::OpenObsidian()
 ; 按住 CapsLock 时按 Shift：吞掉 Shift 并切换大写
 LShift::
 RShift::{
