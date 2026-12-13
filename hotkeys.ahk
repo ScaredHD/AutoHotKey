@@ -34,6 +34,7 @@ CapsLock::{
 t::OpenTerminal()
 c::OpenClaude()
 v::OpenAntigravity()
+x::OpenChatGPT()
 1::OpenObsidian()
 ; 按住 CapsLock 时按 Shift：吞掉 Shift 并切换大写
 LShift::
@@ -57,6 +58,10 @@ OpenClaude() {
 
 OpenAntigravity() {
     ToggleApp("Antigravity.exe", EnvGet("LOCALAPPDATA") . "\Programs\Antigravity\Antigravity.exe")
+}
+
+OpenChatGPT() {
+    ToggleApp("ChatGPT.exe", "explorer.exe shell:AppsFolder\OpenAI.Codex_2p2nqsd0c76g0!App")
 }
 
 OpenObsidian() {

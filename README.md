@@ -11,6 +11,7 @@ CapsLock 被当作修饰键：**按住 CapsLock，再按下面的键**。
 | 按住 CapsLock + T | Windows 终端 |
 | 按住 CapsLock + C | Claude Desktop（先确保 Magpie 在运行） |
 | 按住 CapsLock + V | Antigravity |
+| 按住 CapsLock + X | ChatGPT |
 | 按住 CapsLock + O | Obsidian |
 | Win + 反引号键（Esc 下方） | Windows 终端 |
 
@@ -22,7 +23,7 @@ CapsLock 被当作修饰键：**按住 CapsLock，再按下面的键**。
 
 ### 按住 CapsLock 时按其他键
 
-- T / C / V / O：只触发上表的动作，不会输入字符。按住 CapsLock 不松开，可以连续按多个，没有时间限制。
+- T / C / V / X / O：只触发上表的动作，不会输入字符。按住 CapsLock 不松开，可以连续按多个，没有时间限制。
 - Shift：切换大写（见下一节）。
 - 其他没定义的键：照常输入，脚本不拦截。例如按 CapsLock + C 切到 Claude 后，只松开 C、继续按住 CapsLock 打字，字符会正常输入（大小写按当前状态，不受按住 CapsLock 影响）。这样打字时 CapsLock 和下一个字母重叠，也不会丢字。
 
