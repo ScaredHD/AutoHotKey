@@ -8,40 +8,53 @@
 ; Win + 反引号键（Esc 下方）→ Windows 终端
 #SC029::OpenTerminal()
 
-; ===== CapsLock：点按切中/英，按住当修饰键 =====
-; - 快速点按（< TAP_MS 毫秒）且期间没按其他键：松开时发送 Win+空格，在「微软拼音」和「英语(美国)」两个键盘之间切换（任务栏的 中 / ENG）
-;   不用单独的 Shift：它只会切换微软拼音内部的中/英模式，不换键盘
-; - 按住超过 TAP_MS 毫秒且期间没按其他键：松开时什么都不做
-; - 按住期间按了任何其他键：当修饰键用，松开时什么都不做
-; - 切大写：Shift + CapsLock，两个键谁先按都可以
-;   - 先按 Shift 再按 CapsLock：CapsLock 热键不带 *，带修饰键时走系统原生行为
-;     因此不要给 CapsLock 加 *，也不要用 SetCapsLockState "AlwaysOff"
-;   - 先按 CapsLock 再按 Shift：由下面 #HotIf 里的 LShift / RShift 热键切换
-;     （若放行 Shift，系统只看到一次单独的 Shift，会切中/英而不是切大写）
+; ===== 引导键：Ctrl + Win + Alt，再按一个键 =====
+; - 三个键按下顺序不限；之后 5 秒内按下面的键，松开三个键之前或之后按都可以
+; - 这个键不会传给当前窗口；按任何未定义的键，或再按一次 Ctrl + Win + Alt，就取消
+; - 按任意鼠标键也取消，这次点击照常生效
 
-TAP_MS := 400
-InstallKeybdHook   ; A_PriorKey 依赖键盘钩子
+leaderHook := ""   ; 当前这次等待用的 InputHook
 
-CapsLock::{
-    start := A_TickCount
-    KeyWait("CapsLock")   ; 等待松开（按住期间的自动重复会被忽略）
-    ; A_PriorKey 是松开 CapsLock 之前最后按下的键；不是 CapsLock 说明按住期间按过别的键
-    if (A_PriorKey = "CapsLock" && A_TickCount - start < TAP_MS)
-        Send("#{Space}")   ; Win + 空格：系统自带的切换键盘快捷键
+#MaxThreadsPerHotkey 2   ; 等待期间允许同一个热键再次触发，用来取消
+#^LAlt::
+^!LWin::
+#!LCtrl::Leader()
+#MaxThreadsPerHotkey 1
+
+Leader() {
+    global leaderHook
+    static released := false
+    if (leaderHook && leaderHook.InProgress) {
+        if released   ; 松开过再按一次引导键：取消。没松开过的是长按产生的自动重复，忽略
+            leaderHook.Stop()
+        return
+    }
+    leaderHook := ih := InputHook("T5")   ; 最多等 5 秒
+    ih.KeyOpt("{All}", "ES")   ; E：按下就结束等待；S：不传给当前窗口
+    ih.KeyOpt("{LCtrl}{RCtrl}{LAlt}{RAlt}{LWin}{RWin}", "-ES")
+    released := false
+    ih.KeyOpt("{LCtrl}{LAlt}{LWin}", "+N")
+    ih.OnKeyUp := (*) => released := true
+    ToolTip("``  终端`n1  Obsidian`nC  Claude`nV  Antigravity`nX  ChatGPT")
+    ih.Start()
+    ih.Wait()
+    ToolTip()
+    switch ih.EndKey, false {   ; false：不区分大小写
+        case "``": OpenTerminal()
+        case "1": OpenObsidian()
+        case "c": OpenClaude()
+        case "v": OpenAntigravity()
+        case "x": OpenChatGPT()
+    }
 }
 
-#HotIf GetKeyState("CapsLock", "P")   ; 仅在物理按住 CapsLock 时生效
-t::OpenTerminal()
-c::OpenClaude()
-v::OpenAntigravity()
-x::OpenChatGPT()
-1::OpenObsidian()
-; 按住 CapsLock 时按 Shift：吞掉 Shift 并切换大写
-LShift::
-RShift::{
-    SetCapsLockState(!GetKeyState("CapsLock", "T"))
-    KeyWait(ThisHotkey)   ; 等 Shift 松开，忽略按住 Shift 时的自动重复，避免反复切换
-}
+; 仅在等待时生效；~ 表示点击照常传给窗口，* 表示按着修饰键时也生效
+#HotIf leaderHook && leaderHook.InProgress
+~*LButton::
+~*RButton::
+~*MButton::
+~*XButton1::
+~*XButton2::leaderHook.Stop()
 #HotIf
 
 ; ===== 各应用动作 =====
