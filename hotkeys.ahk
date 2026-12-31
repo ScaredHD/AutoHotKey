@@ -3,6 +3,10 @@
 
 ; 路径中的 LOCALAPPDATA 用 EnvGet 获取（AHK v2 不会自动展开 %VAR%）
 
+localLeaderItems := Map()   ; 本机私有引导键：键（小写）-> [提示文字, 动作函数]
+; 本机私有快捷键（local.ahk 不入库，没有此文件时跳过；须放在第一个热键之前才会随启动执行）
+#Include *i local.ahk
+
 ; ===== 直接热键 =====
 
 ; Win + 反引号键（Esc 下方）→ Windows 终端
@@ -22,7 +26,7 @@ leaderHook := ""   ; 当前这次等待用的 InputHook
 #MaxThreadsPerHotkey 1
 
 Leader() {
-    global leaderHook
+    global leaderHook, localLeaderItems
     static released := false
     if (leaderHook && leaderHook.InProgress) {
         if released   ; 松开过再按一次引导键：取消。没松开过的是长按产生的自动重复，忽略
@@ -35,10 +39,17 @@ Leader() {
     released := false
     ih.KeyOpt("{LCtrl}{LAlt}{LWin}", "+N")
     ih.OnKeyUp := (*) => released := true
-    ToolTip("``  终端`n1  Obsidian`nC  Claude`nV  Antigravity`nX  ChatGPT")
+    tip := "``  终端`n1  Obsidian`nC  Claude`nV  Antigravity`nX  ChatGPT"
+    for _, item in localLeaderItems
+        tip .= "`n" . item[1]
+    ToolTip(tip)
     ih.Start()
     ih.Wait()
     ToolTip()
+    if localLeaderItems.Has(StrLower(ih.EndKey)) {
+        localLeaderItems[StrLower(ih.EndKey)][2]()
+        return
+    }
     switch ih.EndKey, false {   ; false：不区分大小写
         case "``": OpenTerminal()
         case "1": OpenObsidian()
