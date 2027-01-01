@@ -8,54 +8,28 @@
 ; Win + 反引号键（Esc 下方）→ Windows 终端
 #SC029::OpenTerminal()
 
-; ===== 引导键：Ctrl + Win + Alt，再按一个键 =====
-; - 三个键按下顺序不限；之后 5 秒内按下面的键，松开三个键之前或之后按都可以
-; - 这个键不会传给当前窗口；按任何未定义的键，或再按一次 Ctrl + Win + Alt，就取消
-; - 按任意鼠标键也取消，这次点击照常生效
+; ===== 小键盘：直接按就打开或聚焦应用 =====
+; - 这几个键不再输入原来的字符；主键盘区的同名键不受影响
+; - 数字键的第二个名字是 NumLock 关闭时同一个键的名字
 
-leaderHook := ""   ; 当前这次等待用的 InputHook
+NumpadAdd::OpenTerminal()
 
-#MaxThreadsPerHotkey 2   ; 等待期间允许同一个热键再次触发，用来取消
-#^LAlt::
-^!LWin::
-#!LCtrl::Leader()
-#MaxThreadsPerHotkey 1
+; 0 键当右 Alt 用，触发 Typeless 语音输入；按住、松开都原样传过去
+Numpad0::RAlt
+NumpadIns::RAlt
 
-Leader() {
-    global leaderHook
-    static released := false
-    if (leaderHook && leaderHook.InProgress) {
-        if released   ; 松开过再按一次引导键：取消。没松开过的是长按产生的自动重复，忽略
-            leaderHook.Stop()
-        return
-    }
-    leaderHook := ih := InputHook("T5")   ; 最多等 5 秒
-    ih.KeyOpt("{All}", "ES")   ; E：按下就结束等待；S：不传给当前窗口
-    ih.KeyOpt("{LCtrl}{RCtrl}{LAlt}{RAlt}{LWin}{RWin}", "-ES")
-    released := false
-    ih.KeyOpt("{LCtrl}{LAlt}{LWin}", "+N")
-    ih.OnKeyUp := (*) => released := true
-    ToolTip("``  终端`n1  Obsidian`nC  Claude`nV  Antigravity`nX  ChatGPT")
-    ih.Start()
-    ih.Wait()
-    ToolTip()
-    switch ih.EndKey, false {   ; false：不区分大小写
-        case "``": OpenTerminal()
-        case "1": OpenObsidian()
-        case "c": OpenClaude()
-        case "v": OpenAntigravity()
-        case "x": OpenChatGPT()
-    }
-}
+; 1、2、3：三个 AI 工具
+Numpad1::
+NumpadEnd::OpenClaude()
 
-; 仅在等待时生效；~ 表示点击照常传给窗口，* 表示按着修饰键时也生效
-#HotIf leaderHook && leaderHook.InProgress
-~*LButton::
-~*RButton::
-~*MButton::
-~*XButton1::
-~*XButton2::leaderHook.Stop()
-#HotIf
+Numpad2::
+NumpadDown::OpenChatGPT()   ; ChatGPT 这一项启动的是 Codex
+
+Numpad3::
+NumpadPgDn::OpenAntigravity()
+
+NumpadDot::
+NumpadDel::OpenObsidian()
 
 ; ===== 各应用动作 =====
 
