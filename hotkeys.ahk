@@ -3,10 +3,70 @@
 
 ; 路径中的 LOCALAPPDATA 用 EnvGet 获取（AHK v2 不会自动展开 %VAR%）
 
+localLeaderItems := Map()   ; 本机私有引导键：键（小写）-> [提示文字, 动作函数]
+; 本机私有快捷键（local.ahk 不入库，没有此文件时跳过；须放在第一个热键之前才会随启动执行）
+#Include *i local.ahk
+
 ; ===== 直接热键 =====
 
 ; Win + 反引号键（Esc 下方）→ Windows 终端
 #SC029::OpenTerminal()
+
+; ===== 引导键：Ctrl + Win + Alt，再按一个键 =====
+; - 三个键按下顺序不限；之后 5 秒内按下面的键，松开三个键之前或之后按都可以
+; - 这个键不会传给当前窗口；按任何未定义的键，或再按一次 Ctrl + Win + Alt，就取消
+; - 按任意鼠标键也取消，这次点击照常生效
+
+leaderHook := ""   ; 当前这次等待用的 InputHook
+
+#MaxThreadsPerHotkey 2   ; 等待期间允许同一个热键再次触发，用来取消
+#^LAlt::
+^!LWin::
+#!LCtrl::Leader()
+#MaxThreadsPerHotkey 1
+
+Leader() {
+    global leaderHook, localLeaderItems
+    static released := false
+    if (leaderHook && leaderHook.InProgress) {
+        if released   ; 松开过再按一次引导键：取消。没松开过的是长按产生的自动重复，忽略
+            leaderHook.Stop()
+        return
+    }
+    leaderHook := ih := InputHook("T5")   ; 最多等 5 秒
+    ih.KeyOpt("{All}", "ES")   ; E：按下就结束等待；S：不传给当前窗口
+    ih.KeyOpt("{LCtrl}{RCtrl}{LAlt}{RAlt}{LWin}{RWin}", "-ES")
+    released := false
+    ih.KeyOpt("{LCtrl}{LAlt}{LWin}", "+N")
+    ih.OnKeyUp := (*) => released := true
+    tip := "``  终端`n1  Obsidian`nC  Claude`nV  Antigravity`nX  ChatGPT"
+    for _, item in localLeaderItems
+        tip .= "`n" . item[1]
+    ToolTip(tip)
+    ih.Start()
+    ih.Wait()
+    ToolTip()
+    if localLeaderItems.Has(StrLower(ih.EndKey)) {
+        localLeaderItems[StrLower(ih.EndKey)][2]()
+        return
+    }
+    switch ih.EndKey, false {   ; false：不区分大小写
+        case "``": OpenTerminal()
+        case "1": OpenObsidian()
+        case "c": OpenClaude()
+        case "v": OpenAntigravity()
+        case "x": OpenChatGPT()
+    }
+}
+
+; 仅在等待时生效；~ 表示点击照常传给窗口，* 表示按着修饰键时也生效
+#HotIf leaderHook && leaderHook.InProgress
+~*LButton::
+~*RButton::
+~*MButton::
+~*XButton1::
+~*XButton2::leaderHook.Stop()
+#HotIf
 
 ; ===== 小键盘：直接按就打开或聚焦应用 =====
 ; - 这几个键不再输入原来的字符；主键盘区的同名键不受影响
