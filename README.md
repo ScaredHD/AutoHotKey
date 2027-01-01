@@ -16,7 +16,9 @@ AutoHotkey v2 脚本，给常用应用绑定「打开或聚焦」的全局快捷
 | 小键盘 1 | Claude Desktop（先确保 Magpie 在运行） |
 | 小键盘 2 | Codex（ChatGPT） |
 | 小键盘 3 | Antigravity |
-| 小键盘 . | Obsidian |
+| 小键盘 5 | Obsidian |
+| 小键盘 7 | Rider（只切到已打开的窗口，没打开时不启动） |
+| 小键盘 8 | VS Code（同上） |
 | 小键盘 + | Windows 终端 |
 
 上表的小键盘键被脚本占用，不再输入原来的字符，NumLock 开或关都会触发。主键盘区的同名键和小键盘的其他键不受影响。

@@ -88,8 +88,16 @@ NumpadDown::OpenChatGPT()   ; ChatGPT 这一项启动的是 Codex
 Numpad3::
 NumpadPgDn::OpenAntigravity()
 
-NumpadDot::
-NumpadDel::OpenObsidian()
+Numpad5::
+NumpadClear::OpenObsidian()
+
+; 7、8：只切到已经打开的 Rider / VS Code，没打开时不启动（要打开哪个工作区由用户决定）
+; 按进程名查找，和安装路径无关
+Numpad7::
+NumpadHome::ActivateIfRunning("rider64.exe")
+
+Numpad8::
+NumpadUp::ActivateIfRunning("Code.exe")
 
 ; ===== 各应用动作 =====
 
@@ -135,6 +143,13 @@ FirstExistingPath(candidates, fallback := "") {
 EnsureRunning(exe, launch) {
     if !ProcessExist(exe) {
         Run(launch)
+    }
+}
+
+; 若目标进程已有窗口则聚焦（有多个时聚焦最近用过的那个），否则什么都不做
+ActivateIfRunning(exe) {
+    if WinExist("ahk_exe " exe) {
+        WinActivate("ahk_exe " exe)
     }
 }
 
