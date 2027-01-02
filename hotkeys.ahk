@@ -72,13 +72,13 @@ Leader() {
 ; - 这几个键不再输入原来的字符；主键盘区的同名键不受影响
 ; - 数字键的第二个名字是 NumLock 关闭时同一个键的名字
 
-NumpadAdd::OpenTerminal()
+NumpadAdd::OpenObsidian()
 
 ; 0 键当右 Alt 用，触发 Typeless 语音输入；按住、松开都原样传过去
 Numpad0::RAlt
 NumpadIns::RAlt
 
-; 1、2、3：三个 AI 工具
+; 1、2、3：三个 AI 工具（已在该应用的窗口里则关闭它，否则打开或聚焦）
 Numpad1::
 NumpadEnd::OpenClaude()
 
@@ -88,8 +88,18 @@ NumpadDown::OpenChatGPT()   ; ChatGPT 这一项启动的是 Codex
 Numpad3::
 NumpadPgDn::OpenAntigravity()
 
+; 4、5、6、9 还没分配，禁用，按了什么都不做
+Numpad4::
+NumpadLeft::
 Numpad5::
-NumpadClear::OpenObsidian()
+NumpadClear::
+Numpad6::
+NumpadRight::
+Numpad9::
+NumpadPgUp::return
+
+NumpadDot::
+NumpadDel::OpenTerminal()
 
 ; 7、8：只切到已经打开的 Rider / VS Code，没打开时不启动（要打开哪个工作区由用户决定）
 ; 按进程名查找，和安装路径无关
@@ -105,18 +115,18 @@ OpenTerminal() {
     ToggleApp("WindowsTerminal.exe", EnvGet("LOCALAPPDATA") . "\Microsoft\WindowsApps\wt.exe")
 }
 
-; 先确保 Magpie 打开，再打开/聚焦 Claude Desktop
+; 先确保 Magpie 打开，再打开/聚焦/关闭 Claude Desktop
 OpenClaude() {
     EnsureRunning("magpie.exe", EnvGet("LOCALAPPDATA") . "\Programs\magpie\magpie.exe")
-    ToggleApp("Claude.exe", "explorer.exe shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude")
+    ToggleAppOrClose("Claude.exe", "explorer.exe shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude")
 }
 
 OpenAntigravity() {
-    ToggleApp("Antigravity.exe", EnvGet("LOCALAPPDATA") . "\Programs\Antigravity\Antigravity.exe")
+    ToggleAppOrClose("Antigravity.exe", EnvGet("LOCALAPPDATA") . "\Programs\Antigravity\Antigravity.exe")
 }
 
 OpenChatGPT() {
-    ToggleApp("ChatGPT.exe", "explorer.exe shell:AppsFolder\OpenAI.Codex_2p2nqsd0c76g0!App")
+    ToggleAppOrClose("ChatGPT.exe", "explorer.exe shell:AppsFolder\OpenAI.Codex_2p2nqsd0c76g0!App")
 }
 
 OpenObsidian() {
@@ -150,6 +160,15 @@ EnsureRunning(exe, launch) {
 ActivateIfRunning(exe) {
     if WinExist("ahk_exe " exe) {
         WinActivate("ahk_exe " exe)
+    }
+}
+
+; 当前窗口属于目标进程则关闭它；否则有窗口就聚焦，没有就启动
+ToggleAppOrClose(exe, launch) {
+    if WinActive("ahk_exe " exe) {
+        WinClose("A")
+    } else {
+        ToggleApp(exe, launch)
     }
 }
 
